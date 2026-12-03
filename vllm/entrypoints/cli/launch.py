@@ -7,12 +7,7 @@ import inspect
 import uvloop
 
 from vllm.entrypoints.cli.types import CLISubcommand
-from vllm.entrypoints.common.cli_args import (
-    make_arg_parser,
-    validate_parsed_serve_args,
-)
 from vllm.entrypoints.common.startup import VLLM_SUBCMD_PARSER_EPILOG
-from vllm.entrypoints.launchers.render.entry import run_launch_fastapi
 from vllm.logger import init_logger
 from vllm.utils.argparse_utils import FlexibleArgumentParser
 
@@ -34,6 +29,8 @@ class LaunchSubcommandBase(CLISubcommand):
         the standard vLLM serving arguments.
         Subclasses can override to add component-specific arguments.
         """
+        from vllm.entrypoints.common.cli_args import make_arg_parser
+
         if cls.__doc__:
             parser.description = inspect.cleandoc(cls.__doc__)
         make_arg_parser(parser)
@@ -61,6 +58,8 @@ class RenderSubcommand(LaunchSubcommandBase):
 
     @staticmethod
     def cmd(args: argparse.Namespace) -> None:
+        from vllm.entrypoints.launchers.render.entry import run_launch_fastapi
+
         uvloop.run(run_launch_fastapi(args))
 
 
@@ -72,6 +71,7 @@ class LaunchSubcommand(CLISubcommand):
     """
 
     name = "launch"
+    help = DESCRIPTION
 
     @staticmethod
     def cmd(args: argparse.Namespace) -> None:
@@ -81,6 +81,8 @@ class LaunchSubcommand(CLISubcommand):
         args.launch_command(args)
 
     def validate(self, args: argparse.Namespace) -> None:
+        from vllm.entrypoints.common.cli_args import validate_parsed_serve_args
+
         validate_parsed_serve_args(args)
 
     def subparser_init(
@@ -88,7 +90,7 @@ class LaunchSubcommand(CLISubcommand):
     ) -> FlexibleArgumentParser:
         launch_parser = subparsers.add_parser(
             self.name,
-            help=DESCRIPTION,
+            help=self.help,
             description=DESCRIPTION,
             usage=f"vllm {self.name} <component> [options]",
         )

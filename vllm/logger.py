@@ -284,12 +284,13 @@ def _configure_vllm_root_logger(config: "LoggingConfig | None" = None) -> None:
         logging.getLogger("httpx2").setLevel(logging.WARNING)
 
 
-def configure_logging(config: "LoggingConfig") -> None:
-    """Apply a logging configuration in the current process."""
+def configure_logging(config: "LoggingConfig | None" = None) -> None:
+    """Apply logging configuration, or bootstrap from environment values."""
     _configure_vllm_root_logger(config)
     global _last_configured_logging_config
     _last_configured_logging_config = config
-    _log_platform_warnings(config)
+    if config is not None:
+        _log_platform_warnings(config)
 
 
 def _log_platform_warnings(config: "LoggingConfig") -> None:

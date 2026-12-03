@@ -6,6 +6,7 @@ import json
 import logging
 import multiprocessing
 import os
+import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -89,6 +90,35 @@ def test_default_vllm_root_logger_configuration(monkeypatch):
     assert isinstance(formatter, NewLineFormatter)
     assert formatter._fmt == _FORMAT
     assert formatter.datefmt == _DATE_FORMAT
+
+
+def test_bootstrap_logging_does_not_import_runtime_config():
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys; from vllm.logger import configure_logging, init_logger; "
+                "configure_logging(); "
+                "init_logger('vllm.bootstrap').info('bootstrap log'); "
+                "assert 'vllm.config' not in sys.modules"
+            ),
+        ],
+        env=os.environ
+        | {
+            "VLLM_CONFIGURE_LOGGING": "1",
+            "VLLM_LOGGING_LEVEL": "INFO",
+            "VLLM_LOGGING_COLOR": "0",
+            "VLLM_LOGGING_CONFIG_PATH": "",
+            "VLLM_LOGGING_STREAM": "ext://sys.stdout",
+        },
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "INFO" in result.stdout
+    assert "bootstrap log" in result.stdout
 
 
 def test_offline_llm_configures_logging_before_logging_args(monkeypatch):

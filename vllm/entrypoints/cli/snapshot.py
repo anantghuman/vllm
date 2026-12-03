@@ -94,6 +94,7 @@ class SnapshotSubcommand(CLISubcommand):
     """The `snapshot` subcommand for the vLLM CLI."""
 
     name = "snapshot"
+    help = "Create, inspect, or restore an initialized vLLM snapshot."
 
     def __init__(self, *, create_requested: bool = False) -> None:
         self.create_requested = create_requested
@@ -107,7 +108,7 @@ class SnapshotSubcommand(CLISubcommand):
     ) -> FlexibleArgumentParser:
         parser = subparsers.add_parser(
             self.name,
-            help="Create, inspect, or restore an initialized vLLM snapshot.",
+            help=self.help,
             usage="vllm snapshot <create|inspect|restore> [options]",
         )
         actions = parser.add_subparsers(required=True, dest="snapshot_action")

@@ -11,9 +11,14 @@ else:
 
 
 class CLISubcommand:
-    """Base class for CLI argument handlers."""
+    """Base class for CLI argument handlers.
+
+    Keep registration imports lightweight. Only the selected command initializes
+    its full parser; all commands expose their names and help for top-level help.
+    """
 
     name: str
+    help: str
 
     @staticmethod
     def cmd(args: argparse.Namespace) -> None:

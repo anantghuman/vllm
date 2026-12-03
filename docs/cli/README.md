@@ -12,6 +12,10 @@ Available Commands:
 vllm {chat,complete,serve,launch,bench,collect-env,download-kernels,run-batch,preload}
 ```
 
+Top-level help lists commands without initializing their configuration. To view
+platform- or plugin-specific options, request help for the relevant command,
+such as `vllm serve --help=all`.
+
 ## serve
 
 Starts the vLLM OpenAI Compatible API server.

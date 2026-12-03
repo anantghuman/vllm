@@ -7,9 +7,10 @@ to avoid certain eager import breakage."""
 
 import importlib.metadata
 import sys
+from argparse import ArgumentError, ArgumentParser
 from importlib.util import find_spec
 
-from vllm.logger import configure_logging_from_args, init_logger
+from vllm.logger import configure_logging, configure_logging_from_args, init_logger
 
 logger = init_logger(__name__)
 
@@ -105,12 +106,36 @@ def main():
         else:
             new_cmds = cmd_module.cmd_init()
         for cmd in new_cmds:
-            cmd.subparser_init(subparsers).set_defaults(dispatch_function=cmd.cmd)
             cmds[cmd.name] = cmd
+
+    selector = ArgumentParser(
+        add_help=False, allow_abbrev=parser.allow_abbrev, exit_on_error=False
+    )
+    selector.add_argument("-h", "--help", action="store_true")
+    selector.add_argument("-v", "--version", action="store_true")
+    choices = selector.add_subparsers(dest="subparser")
+    for name in cmds:
+        choices.add_parser(name, add_help=False)
+    try:
+        selection, _ = selector.parse_known_args(
+            ["--help" if arg.startswith("--help=") else arg for arg in sys.argv[1:]]
+        )
+        selected = None if selection.help or selection.version else selection.subparser
+    except ArgumentError:
+        selected = None
+
+    for name, cmd in cmds.items():
+        if name == selected:
+            cmd.subparser_init(subparsers).set_defaults(dispatch_function=cmd.cmd)
+        else:
+            subparsers.add_parser(name, help=cmd.help, add_help=False)
     args = parser.parse_args()
     if args.subparser in cmds:
         cmd = cmds[args.subparser]
-        configure_logging_from_args(args)
+        if hasattr(args, "logging_config") or hasattr(args, "log_level"):
+            configure_logging_from_args(args)
+        else:
+            configure_logging()
         cmd.validate(args)
 
     if hasattr(args, "dispatch_function"):

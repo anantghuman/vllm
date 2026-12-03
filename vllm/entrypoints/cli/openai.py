@@ -8,12 +8,12 @@ import sys
 import time
 from typing import TYPE_CHECKING
 
-from openai import OpenAI
-from openai.types.chat import ChatCompletionMessageParam
-
 from vllm.entrypoints.cli.types import CLISubcommand
 
 if TYPE_CHECKING:
+    from openai import OpenAI
+    from openai.types.chat import ChatCompletionMessageParam
+
     from vllm.utils.argparse_utils import FlexibleArgumentParser
 else:
     FlexibleArgumentParser = argparse.ArgumentParser
@@ -27,7 +27,9 @@ def _register_signal_handlers():
     signal.signal(signal.SIGTSTP, signal_handler)
 
 
-def _interactive_cli(args: argparse.Namespace) -> tuple[str, OpenAI]:
+def _interactive_cli(args: argparse.Namespace) -> tuple[str, "OpenAI"]:
+    from openai import OpenAI
+
     _register_signal_handlers()
 
     base_url = args.url
@@ -114,7 +116,7 @@ def _print_completion_stream(stream, stats: bool = False) -> str:
     return output
 
 
-def chat(system_prompt: str | None, model_name: str, client: OpenAI) -> None:
+def chat(system_prompt: str | None, model_name: str, client: "OpenAI") -> None:
     conversation: list[ChatCompletionMessageParam] = []
     if system_prompt is not None:
         conversation.append({"role": "system", "content": system_prompt})
@@ -170,6 +172,7 @@ class ChatCommand(CLISubcommand):
     """The `chat` subcommand for the vLLM CLI."""
 
     name = "chat"
+    help = "Generate chat completions via the running API server."
 
     @staticmethod
     def cmd(args: argparse.Namespace) -> None:
@@ -241,7 +244,7 @@ class ChatCommand(CLISubcommand):
     ) -> FlexibleArgumentParser:
         parser = subparsers.add_parser(
             "chat",
-            help="Generate chat completions via the running API server.",
+            help=self.help,
             description="Generate chat completions via the running API server.",
             usage="vllm chat [options]",
         )
@@ -252,6 +255,10 @@ class CompleteCommand(CLISubcommand):
     """The `complete` subcommand for the vLLM CLI."""
 
     name = "complete"
+    help = (
+        "Generate text completions based on the given prompt "
+        "via the running API server."
+    )
 
     @staticmethod
     def cmd(args: argparse.Namespace) -> None:
@@ -309,10 +316,7 @@ class CompleteCommand(CLISubcommand):
     ) -> FlexibleArgumentParser:
         parser = subparsers.add_parser(
             "complete",
-            help=(
-                "Generate text completions based on the given prompt "
-                "via the running API server."
-            ),
+            help=self.help,
             description=(
                 "Generate text completions based on the given prompt "
                 "via the running API server."

@@ -34,27 +34,18 @@ from collections.abc import Collection
 from multiprocessing.connection import wait
 from multiprocessing.process import BaseProcess
 
-from fastapi import FastAPI
-from fastapi.responses import Response
-
-from vllm.engine.arg_utils import EngineArgs
 from vllm.entrypoints.cli.types import CLISubcommand
 from vllm.entrypoints.common.startup import VLLM_SUBCMD_PARSER_EPILOG
 from vllm.logger import init_logger
-from vllm.model_executor.model_loader.weight_cache.protocol import (
-    check_ipc_platform_support,
-)
-from vllm.model_executor.model_loader.weight_cache.weight_seed.utils import (
-    SeedAddress,
-    mirror_device_indices,
-    parse_seed_addresses,
-    seed_address,
-)
-from vllm.usage.usage_lib import UsageContext
 from vllm.utils.network_utils import get_distributed_init_method, get_open_port
 
 if typing.TYPE_CHECKING:
+    from fastapi import FastAPI
+
     from vllm.config import VllmConfig
+    from vllm.model_executor.model_loader.weight_cache.weight_seed.utils import (
+        SeedAddress,
+    )
     from vllm.utils.argparse_utils import FlexibleArgumentParser
 else:
     FlexibleArgumentParser = argparse.ArgumentParser
@@ -77,7 +68,10 @@ class _HealthState:
         )
 
 
-def _build_health_app(state: _HealthState) -> FastAPI:
+def _build_health_app(state: _HealthState) -> "FastAPI":
+    from fastapi import FastAPI
+    from fastapi.responses import Response
+
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
 
     @app.get("/health", include_in_schema=False)
@@ -116,7 +110,7 @@ def _validate_seed_args(
     num_groups: int,
     nnodes: int,
     local_world_size: int,
-    addresses: list[SeedAddress],
+    addresses: list["SeedAddress"],
 ) -> None:
     """Validate the seed CLI options before any daemon spawns."""
     for flag, host, port in (
@@ -175,9 +169,11 @@ class PreloadSubcommand(CLISubcommand):
     """The `preload` subcommand for the vLLM CLI."""
 
     name = "preload"
+    help = "Launch weight cache daemons (one per GPU) for fast engine restarts."
 
     @staticmethod
     def add_cli_args(parser: FlexibleArgumentParser) -> None:
+        from vllm.engine.arg_utils import EngineArgs
         from vllm.model_executor.model_loader.weight_cache.ipc_backends import (
             IPC_BACKENDS,
         )
@@ -287,12 +283,15 @@ class PreloadSubcommand(CLISubcommand):
 
     @staticmethod
     def cmd(args: argparse.Namespace) -> None:
-        # Imported here so `vllm --help` and friends stay free of torch.
+        from vllm.engine.arg_utils import EngineArgs
         from vllm.model_executor.model_loader.weight_cache.daemon import (
             _run_daemon,
             daemon_serves_model,
             get_draft_daemon_config,
             plan_local_ranks,
+        )
+        from vllm.model_executor.model_loader.weight_cache.protocol import (
+            check_ipc_platform_support,
         )
         from vllm.model_executor.model_loader.weight_cache.transport import SeedConfig
         from vllm.model_executor.model_loader.weight_cache.utils import (
@@ -301,6 +300,12 @@ class PreloadSubcommand(CLISubcommand):
         from vllm.model_executor.model_loader.weight_cache.weight_seed.seed import (
             WEIGHT_COPY_LEASE_TIMEOUT_S,
         )
+        from vllm.model_executor.model_loader.weight_cache.weight_seed.utils import (
+            mirror_device_indices,
+            parse_seed_addresses,
+            seed_address,
+        )
+        from vllm.usage.usage_lib import UsageContext
 
         engine_args = EngineArgs.from_cli_args(args)
         # Warmup context for flashinfer autotune.
@@ -566,7 +571,7 @@ class PreloadSubcommand(CLISubcommand):
     ) -> FlexibleArgumentParser:
         preload_parser = subparsers.add_parser(
             self.name,
-            help="Launch weight cache daemons (one per GPU) for fast engine restarts.",
+            help=self.help,
             description="Launch weight cache daemons (one per GPU) that "
             "keep post-quantized weights in GPU memory and serve them to "
             "engines over GPU IPC.",

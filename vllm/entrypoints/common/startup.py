@@ -5,10 +5,13 @@ import os
 from argparse import Namespace
 from logging import Logger
 from string import Template
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from vllm import EngineArgs, envs
+from vllm import envs
 from vllm.logger import current_formatter_type, init_logger
+
+if TYPE_CHECKING:
+    from vllm import EngineArgs
 
 logger = init_logger(__name__)
 
@@ -60,7 +63,8 @@ def redact_sensitive_args(args: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def get_non_default_args(args: Namespace | EngineArgs) -> dict[str, Any]:
+def get_non_default_args(args: "Namespace | EngineArgs") -> dict[str, Any]:
+    from vllm import EngineArgs
     from vllm.entrypoints.common.cli_args import make_arg_parser
     from vllm.utils.argparse_utils import FlexibleArgumentParser
 
@@ -91,7 +95,7 @@ def get_non_default_args(args: Namespace | EngineArgs) -> dict[str, Any]:
     return non_default_args
 
 
-def log_non_default_args(args: Namespace | EngineArgs):
+def log_non_default_args(args: "Namespace | EngineArgs"):
     non_default_args = get_non_default_args(args)
     logger.info("non-default args: %s", redact_sensitive_args(non_default_args))
 
@@ -116,7 +120,7 @@ def _jsonify_arg_value(value: Any) -> Any:
 
 
 def jsonify_non_default_args(
-    args: Namespace | EngineArgs,
+    args: "Namespace | EngineArgs",
     *,
     exclude: set[str] | None = None,
 ) -> dict[str, Any]:
